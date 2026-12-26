@@ -3,16 +3,18 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 from base64 import b64encode
 from html import unescape
+from io import BytesIO
 import os
 
 from flask import Flask, jsonify, render_template, request
 from deep_translator import GoogleTranslator
+from deep_translator.constants import GOOGLE_LANGUAGES_TO_CODES
 from gtts import gTTS
 import requests
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
-FORMATS = {'.mp3', '.wav', '.m4a', '.aac'}
+FORMATS = {'.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac'}
 LANGUAGES = {
     'en': 'English', 'hi': 'Hindi', 'es': 'Spanish', 'fr': 'French',
     'de': 'German', 'it': 'Italian', 'pt': 'Portuguese', 'ar': 'Arabic',
@@ -32,13 +34,25 @@ def get_model():
             if _model is None:
                 from faster_whisper import WhisperModel
                 from huggingface_hub.errors import LocalEntryNotFoundError
-                model_name = os.getenv('WHISPER_MODEL', 'base')
+                model_name = os.getenv('WHISPER_MODEL', 'small')
                 options = dict(device='cpu', compute_type='int8')
                 try:
                     _model = WhisperModel(model_name, local_files_only=True, **options)
                 except LocalEntryNotFoundError:
                     _model = WhisperModel(model_name, **options)
     return _model
+
+
+def source_language_name(code):
+    whisper_names = {'zh': 'Chinese', 'yue': 'Cantonese', 'jw': 'Javanese', 'my': 'Burmese'}
+    if code in whisper_names:
+        return whisper_names[code]
+    if code in LANGUAGES:
+        return LANGUAGES[code]
+    for name, google_code in GOOGLE_LANGUAGES_TO_CODES.items():
+        if google_code == code:
+            return name.title()
+    return f'Unknown language ({code})'
 
 
 def translate_with_mymemory(text, source, target):
@@ -90,6 +104,8 @@ def translate_text(text, target, source='auto'):
         remaining = remaining[split:].lstrip()
     try:
         google_source = 'zh-CN' if source == 'zh' else source
+        if google_source not in GOOGLE_LANGUAGES_TO_CODES.values() and google_source != 'auto':
+            google_source = 'auto'
         translator = GoogleTranslator(source=google_source, target=target)
         translated = [translator.translate(chunk) for chunk in chunks]
         if not all(translated):
@@ -140,7 +156,7 @@ def transcribe():
         if not text:
             return jsonify(error='No speech was detected in this audio.'), 422
         source = info.language
-        source_name = LANGUAGES.get(source, 'Chinese' if source == 'zh' else source)
+        source_name = source_language_name(source)
         original_text = text
         if source != target.lower().split('-')[0]:
             try:
@@ -184,7 +200,6 @@ def synthesize():
         return jsonify(error='Enter up to 5,000 characters and select a supported language.'), 400
     stage = 'Translation'
     try:
-        from io import BytesIO
         spoken_text = translate_text(text, language, source)
         if not spoken_text:
             raise ValueError('Translation returned no text')
