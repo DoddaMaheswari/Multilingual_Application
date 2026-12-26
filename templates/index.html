@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speech Studio</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}">
+  <script defer src="{{ url_for('static', filename='studio.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark" aria-hidden="true">≋</span> Speech Studio</div>
+    <span class="badge"><span></span> Multilingual workspace</span>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">SPEECH INTELLIGENCE</p>
+      <h1>Speech, in any language.</h1>
+      <p>Transcribe recordings or turn written text into natural sounding audio.</p>
+    </section>
+    <div class="workspace">
+      <div class="tabs" role="tablist" aria-label="Speech tools">
+        <button id="stt-tab" role="tab" aria-controls="stt" aria-selected="true" data-panel="stt"><span aria-hidden="true">◉</span> Speech to text</button>
+        <button id="tts-tab" role="tab" aria-controls="tts" aria-selected="false" data-panel="tts"><span aria-hidden="true">♫</span> Text to speech</button>
+      </div>
+      <section id="stt" role="tabpanel" aria-labelledby="stt-tab" class="panel">
+        <h2>Transcribe audio</h2>
+        <p class="muted">Upload a recording and choose the language for your transcript.</p>
+        <form id="stt-form">
+          <label for="audio">Audio file</label>
+          <div class="drop" id="drop">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong id="file-name">Choose a file or drag it here</strong>
+            <small>MP3, WAV, M4A or AAC · up to 100 MB</small>
+            <input id="audio" name="audio" type="file" accept=".mp3,.wav,.m4a,.aac" required>
+          </div>
+          <label for="output-language">Output language</label>
+          <select id="output-language" name="output_language">
+            {% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+          </select>
+          <p class="hint">The spoken language is detected automatically. Your transcript is translated into the selected output language when needed.</p>
+          <button class="primary" type="submit">Transcribe audio</button>
+        </form>
+        <p id="stt-status" class="status" role="status"></p>
+        <div id="transcript-result" class="result" hidden>
+          <h3>Transcript</h3>
+          <p id="source-info" class="hint"></p>
+          <textarea id="transcript" aria-label="Generated transcript" rows="8"></textarea>
+          <details id="original-transcript"><summary>Original transcript</summary>
+            <textarea id="original-text" aria-label="Original transcript" rows="5" readonly></textarea>
+          </details>
+          <div class="actions"><button id="copy" type="button">Copy text</button><button id="download-text" type="button">Download text</button>
+            <button id="retry-translation" type="button" hidden>Retry translation</button></div>
+        </div>
+      </section>
+      <section id="tts" role="tabpanel" aria-labelledby="tts-tab" class="panel" hidden>
+        <h2>Generate speech</h2>
+        <p class="muted">Enter text in any supported language and choose the language for the spoken audio.</p>
+        <form id="tts-form">
+          <label for="speech-text">Text to speak</label>
+          <textarea id="speech-text" rows="8" maxlength="5000" placeholder="Enter a sentence or paragraph…" required></textarea>
+          <p class="hint counter" id="count">0 / 5,000 characters</p>
+          <label for="source-language">Input text language</label>
+          <select id="source-language">
+            <option value="auto">Detect automatically</option>
+            {% for code, name in languages.items() %}<option value="{{ code }}"{% if code == 'en' %} selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select>
+          <label for="voice-language">Output speech language</label>
+          <select id="voice-language">
+            {% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+          </select>
+          <button class="primary" type="submit">Generate audio</button>
+        </form>
+        <p id="tts-status" class="status" role="status"></p>
+        <div id="speech-result" class="result" hidden>
+          <h3>Generated audio</h3>
+          <label for="translated-speech">Text used for speech</label>
+          <textarea id="translated-speech" rows="4" readonly></textarea>
+          <audio id="player" controls></audio>
+          <div class="actions"><a id="download-audio" download="speech.mp3">Download audio</a></div>
+        </div>
+      </section>
+    </div>
+    <footer>Speech Studio · Multilingual speech tools</footer>
+  </main>
+</body>
+</html>
